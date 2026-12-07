@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipStudio Pro — AI Video & Caption Editor</title>
+<style>
+:root{
+  --bg:#090b10;--panel:#121622;--panel2:#181d2d;--border:#262e45;
+  --text:#f1f4fb;--muted:#8f98b2;--accent:#7c5cff;--accent2:#ec4899;--green:#10b981;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.4}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:900;font-size:18px}
+.brand h1{margin:0;font-size:19px;letter-spacing:-.3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#22293e;color:#b8c0ff;border:1px solid #353f5e}
+
+.app{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 380px 1fr;gap:16px;align-items:start}
+@media(max-width:1050px){.app{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:#cbd3ea;display:flex;align-items:center;justify-content:space-between}
+label{display:block;margin:10px 0 5px;font-size:13px;color:var(--muted)}
+input[type="text"],input[type="number"],input[type="url"],select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0c0f18;color:#fff;font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+input[type="file"]{width:100%;padding:10px;border-radius:10px;border:1px dashed #3b4668;background:#0c0f18;color:var(--muted);font-size:13px;cursor:pointer}
+input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
+input[type="color"]{width:100%;height:38px;padding:2px;border-radius:8px;border:1px solid var(--border);background:#0c0f18;cursor:pointer}
+
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+.btn{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:#fff;font-weight:600;font-size:14px;cursor:pointer;transition:.15s;margin-top:10px}
+.btn:hover:not(:disabled){background:#222940}
+.btn.primary{border:0;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 4px 16px rgba(124,92,255,.3)}
+.btn.primary:hover:not(:disabled){opacity:.92}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.stage-card{position:sticky;top:76px;text-align:center}
+.canvas-wrap{background:#050609;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;justify-content:center;align-items:center;min-height:420px}
+canvas{max-width:100%;max-height:520px;border-radius:10px;background:#000;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+.transport{display:flex;gap:8px;margin-top:10px}
+.transport .btn{margin-top:0}
+.timeline{margin-top:12px;text-align:left}
+.time-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+
+.cap-list{max-height:240px;overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.cap-item{background:#0c0f18;border:1px solid var(--border);border-radius:10px;padding:8px}
+.cap-times{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.cap-times input{padding:4px 6px;font-size:12px;width:68px}
+.cap-item textarea{width:100%;background:#131826;border:1px solid #262f47;border-radius:8px;color:#fff;padding:6px 8px;font-size:13px;resize:vertical;min-height:44px;font-family:inherit}
+
+.prog-wrap{margin-top:10px;background:#0c0f18;border-radius:99px;height:10px;overflow:hidden;border:1px solid var(--border);display:none}
+.prog-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .15s}
+a.dl-btn{display:block;text-align:center;margin-top:10px;padding:12px;border-radius:10px;background:var(--green);color:#041f14;font-weight:800;text-decoration:none}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1e2538;border:1px solid #384466;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:50;max-width:90vw;text-align:center}
+#toast:empty{display:none}
+small.hint{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">C</div>
+    <div><h1>ClipStudio Pro</h1></div>
+  </div>
+  <span class="badge">Hosted on Render • 100% Browser AI</span>
+</header>
+
+<main class="app">
+  <div>
+    <section class="card">
+      <h2>1. Media Source</h2>
+      <label for="file">Upload Video File (MP4, MOV, WebM)</label>
+      <input id="file" type="file" accept="video/*">
+      <small class="hint" id="fileMeta">No video selected yet.</small>
+
+      <label for="link">YouTube Reference Player (To note timestamps)</label>
+      <div class="row">
+        <div style="flex:3"><input id="link" type="url" placeholder="Paste YouTube link..."></div>
+        <div style="flex:1"><button id="showYt" class="btn" style="margin-top:0" type="button">Load</button></div>
+      </div>
+      <div id="yt"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Trim & Canvas Format</h2>
+      <div class="row">
+        <div>
+          <label for="start">Start Time (sec)</label>
+          <input id="start" type="number" min="0" step="0.1" value="0">
+        </div>
+        <div>
+          <label for="len">Clip Length (sec)</label>
+          <input id="len" type="number" min="1" step="0.5" value="15">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="ratio">Aspect Ratio</label>
+          <select id="ratio">
+            <option value="9:16">9:16 (TikTok / Reels / Shorts)</option>
+            <option value="1:1">1:1 (Instagram Square)</option>
+            <option value="16:9">16:9 (YouTube Landscape)</option>
+          </select>
+        </div>
+        <div>
+          <label for="fit">Screen Fit Mode</label>
+          <select id="fit">
+            <option value="blur">Fit + Blur Background</option>
+            <option value="contain">Fit (Black Bars)</option>
+            <option value="cover">Fill / Zoom Crop</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Video Color, Speed & Audio</h2>
+      <div class="row">
+        <div>
+          <label for="speed">Playback Speed</label>
+          <select id="speed">
+            <option value="0.75">0.75x (Slow)</option>
+            <option value="1" selected>1.0x (Normal)</option>
+            <option value="1.25">1.25x (Fast)</option>
+            <option value="1.5">1.5x (Faster)</option>
+          </select>
+        </div>
+        <div>
+          <label for="vol">Volume (<span id="volVal">100%</span>)</label>
+          <input id="vol" type="range" min="0" max="1" step="0.05" value="1">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="bright">Brightness (<span id="brightVal">100%</span>)</label>
+          <input id="bright" type="range" min="60" max="150" value="100">
+        </div>
+        <div>
+          <label for="contrast">Contrast (<span id="contrastVal">100%</span>)</label>
+          <input id="contrast" type="range" min="60" max="150" value="100">
+        </div>
+      </div>
+
+      <label for="watermark">Channel Watermark / Brand Text (Optional)</label>
+      <input id="watermark" type="text" placeholder="e.g. @YourChannelName">
+    </section>
+  </div>
+
+  <div>
+    <section class="card stage-card">
+      <h2>Live Preview Stage</h2>
+      <div class="canvas-wrap">
+        <canvas id="c" width="720" height="1280"></canvas>
+      </div>
+
+      <div class="timeline">
+        <div class="time-row">
+          <span id="curTime">00:00.0</span>
+          <span id="totTime">00:00.0</span>
+        </div>
+        <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0">
+      </div>
+
+      <div class="transport">
+        <button id="previewBtn" class="btn" type="button">▶ Preview Clip</button>
+        <button id="stopBtn" class="btn" type="button">⏹ Stop</button>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label for="quality" style="text-align:left">Export Quality</label>
+          <select id="quality">
+            <option value="720">HD (720p — Fast)</option>
+            <option value="1080">Full HD (1080p — Sharp)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="makeBtn" class="btn primary" type="button">⬇ Export & Download Clip</button>
+      <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
+      <div id="out"></div>
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <h2>4. AI Auto Captions</h2>
+      <label for="lang">Spoken Language</label>
+      <select id="lang">
+        <option value="auto">Auto Detect Language</option>
+        <option value="ur">Urdu (اردو)</option>
+        <option value="ar">Arabic (العربية)</option>
+        <option value="en">English</option>
+        <option value="hi">Hindi (हिन्दी)</option>
+      </select>
+      <button id="autoBtn" class="btn primary" type="button">✨ Generate AI Captions</button>
+      <small class="hint">First run downloads the Whisper AI model (~75MB) and caches it in your browser.</small>
+
+      <label for="manualCap">Quick Static Caption (If not using AI)</label>
+      <input id="manualCap" type="text" placeholder="Type a caption to display on video...">
+
+      <div id="capEditorWrap" style="display:none;margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <label style="margin:0">Edit Generated Captions</label>
+          <button id="addCapBtn" class="btn" style="width:auto;padding:4px 10px;margin:0;font-size:12px" type="button">+ Add Line</button>
+        </div>
+        <div class="cap-list" id="capList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5. Caption Design & Style</h2>
+      <div class="row">
+        <div>
+          <label for="capStyle">Box / Text Style</label>
+          <select id="capStyle">
+            <option value="outline">Bold Outline</option>
+            <option value="box">Dark Pill Box</option>
+            <option value="highlight">Yellow Highlight Box</option>
+          </select>
+        </div>
+        <div>
+          <label for="capPos">Vertical Position</label>
+          <select id="capPos">
+            <option value="0.84">Bottom</option>
+            <option value="0.52">Center</option>
+            <option value="0.18">Top</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="fontSize">Font Size (<span id="fontSizeVal">46px</span>)</label>
+          <input id="fontSize" type="range" min="28" max="76" value="46">
+        </div>
+        <div>
+          <label for="textColor">Text Color</label>
+          <input id="textColor" type="color" value="#ffffff">
+        </div>
+        <div>
+          <label for="boxColor">Box / Stroke Color</label>
+          <input id="boxColor" type="color" value="#000000">
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="toast" role="status"></div>
+<video id="v" playsinline preload="auto" style="display:none"></video>
+
+<script>
+const $ = id => document.getElementById(id);
+const v = $('v'), c =$('c'), x = c.getContext('2d');
+let audio, dest, busy = false, stopFlag = false;
+let caps = [], capStart = 0, file = null, asr = null, lib = null, prevUrl = null;
+const say = t => $('toast').textContent = t;
+const fmtTime = s => {
+  if (!Number.isFinite(s) || s < 0) return '00:00.0';
+  const m = Math.floor(s / 60);
+  const sec = (s % 60).toFixed(1).padStart(4, '0');
+  return `${String(m).padStart(2, '0')}:${sec}`;
+};
+const isRtl = txt => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(txt);
+
+function updateCanvasSize() {
+  const q = +$('quality').value;
+  const r = $('ratio').value;
+  if (r === '9:16') { c.width = q; c.height = Math.round(q * 16 / 9); }
+  else if (r === '1:1') { c.width = q; c.height = q; }
+  else { c.width = Math.round(q * 16 / 9); c.height = q; }
+}
+$('ratio').onchange =$('quality').onchange = updateCanvasSize;
+
+$('vol').oninput = () => { v.volume = +$('vol').value; $('volVal').textContent = Math.round(v.volume * 100) + '\%'; };$('bright').oninput = () => $('brightVal').textContent =$('bright').value + '%';
+$('contrast').oninput = () =>$('contrastVal').textContent = $('contrast').value + '\%';$('fontSize').oninput = () => $('fontSizeVal').textContent =$('fontSize').value + 'px';
+$('speed').onchange = () => { v.playbackRate = +$('speed').value; };
+
+$('scrubber').oninput = () => {
+  if (!v.duration) return;
+  v.currentTime = (+$('scrubber').value / 100) * v.duration;
+};
+
+function draw() {
+  const W = c.width, H = c.height;
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, W, H);
+
+  if (v.videoWidth && v.videoHeight) {
+    const fitMode = $('fit').value;
+    x.save();
+    x.filter = `brightness(${$('bright').value}%) contrast(${$('contrast').value}%)`;
+
+    if (fitMode === 'blur') {
+      x.save();
+      x.filter = `brightness(55%) contrast(${$('contrast').value}%) blur(24px)`;
+      const bgScale = Math.max(W / v.videoWidth, H / v.videoHeight) * 1.1;
+      const bw = v.videoWidth * bgScale, bh = v.videoHeight * bgScale;
+      x.drawImage(v, (W - bw) / 2, (H - bh) / 2, bw, bh);
+      x.restore();
+
+      const scale = Math.min(W / v.videoWidth, H / v.videoHeight);
+      const w = v.videoWidth * scale, h = v.videoHeight * scale;
+      x.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
+    } else if (fitMode === 'cover') {
+      const scale = Math.max(W / v.videoWidth, H / v.videoHeight);
+      const w = v.videoWidth * scale, h = v.videoHeight * scale;
+      x.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
+    } else {
+      const scale = Math.min(W / v.videoWidth, H / v.videoHeight);
+      const w = v.videoWidth * scale, h = v.videoHeight * scale;
+      x.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
+    }
+    x.restore();
+  }
+
+  const wm = $('watermark').value.trim();
+  if (wm) {
+    x.save();
+    x.font = `600 ${Math.round(W * 0.032)}px system-ui, sans-serif`;
+    x.fillStyle = 'rgba(255,255,255,0.65)';
+    x.textAlign = 'right';
+    x.fillText(wm, W - Math.round(W * 0.04), Math.round(H * 0.05));
+    x.restore();
+  }
+
+  const now = v.currentTime - capStart;
+  const seg = caps.find(k => now >= k.start && now < k.end);
+  const rawText = (caps.length ? (seg ? seg.text : '') : $('manualCap').value).trim();
+
+  if (rawText) {
+    const scaleFactor = W / 720;
+    const fSize = Math.round(+$('fontSize').value * scaleFactor);
+    const maxW = W * 0.88;
+    x.save();
+    x.font = `800 ${fSize}px system-ui, -apple-system, sans-serif`;
+    x.textAlign = 'center';
+    x.direction = isRtl(rawText) ? 'rtl' : 'ltr';
+
+    const words = rawText.split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const cand = line ? line + ' ' + word : word;
+      if (x.measureText(cand).width > maxW && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = cand;
+      }
+    }
+    if (line) lines.push(line);
+
+    const style = $('capStyle').value;
+    const posRatio = +$('capPos').value;
+    const lineH = Math.round(fSize * 1.28);
+    const totalH = lines.length * lineH;
+    const startY = H * posRatio - (posRatio > 0.7 ? totalH - lineH : 0);
+
+    const txtCol = $('textColor').value;
+    const boxCol = $('boxColor').value;
+
+    lines.forEach((l, i) => {
+      const y = startY + i * lineH;
+      if (style === 'box' || style === 'highlight') {
+        const m = x.measureText(l).width;
+        const padX = Math.round(24 * scaleFactor);
+        const bw = Math.min(m + padX * 2, W * 0.94);
+        const bh = Math.round(fSize * 1.24);
+        x.fillStyle = style === 'highlight' ? '#facc15' : boxCol;
+        x.beginPath();
+        x.roundRect((W - bw) / 2, y - fSize * 0.92, bw, bh, 12 * scaleFactor);
+        x.fill();
+        x.fillStyle = style === 'highlight' ? '#090b10' : txtCol;
+        x.fillText(l, W / 2, y, maxW);
+      } else {
+        x.lineWidth = Math.max(4, Math.round(8 * scaleFactor));
+        x.strokeStyle = boxCol;
+        x.lineJoin = 'round';
+        x.strokeText(l, W / 2, y, maxW);
+        x.fillStyle = txtCol;
+        x.fillText(l, W / 2, y, maxW);
+      }
+    });
+    x.restore();
+  }
+
+  if (v.duration) {
+    $('curTime').textContent = fmtTime(v.currentTime);$('scrubber').value = (v.currentTime / v.duration) * 100;
+  }
+}
+
+(function loop() { draw(); requestAnimationFrame(loop); })();
+
+$('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (prevUrl) URL.revokeObjectURL(prevUrl);
+  file = f;
+  caps = [];
+  renderCapEditor();
+  prevUrl = URL.createObjectURL(f);
+  v.src = prevUrl;
+  $('out').innerHTML = '';
+  say('Video loaded successfully');
+};
+
+v.onloadedmetadata = () => {
+  $('totTime').textContent = fmtTime(v.duration);$('fileMeta').textContent = `${file.name} • ${v.duration.toFixed(1)}s • ${v.videoWidth}×${v.videoHeight}`;
+  if (+$('len').value > v.duration)$('len').value = Math.max(1, Math.floor(v.duration));
+};
+
+$('showYt').onclick = () => {
+  const m = $('link').value.match(/(?:youtu\.be\/|[?&]v=|shorts\/|live\/|embed\/)([\w-]{11})/);
+  if (!m) return say('Please enter a valid YouTube link');
+  $('yt').innerHTML = `<iframe width="100%" height="190" style="border:0;border-radius:10px;margin-top:10px" allowfullscreen src="https://www.youtube.com/embed/${m[1]}"></iframe>`;
+};
+
+function setupAudio() {
+  if (!audio) {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    dest = audio.createMediaStreamDestination();
+    const src = audio.createMediaElementSource(v);
+    src.connect(dest);
+    src.connect(audio.destination);
+  }
+  return audio.state === 'suspended' ? audio.resume() : Promise.resolve();
+}
+
+function seekTo(sec) {
+  if (Math.abs(v.currentTime - sec) <= 0.05) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const done = () => { clean(); resolve(); };
+    const fail = () => { clean(); reject(new Error('Seek failed')); };
+    const clean = () => { v.removeEventListener('seeked', done); v.removeEventListener('error', fail); };
+    v.addEventListener('seeked', done, { once: true });
+    v.addEventListener('error', fail, { once: true });
+    v.currentTime = sec;
+  });
+}
+
+function setBusy(state) {
+  busy = state;
+  $('makeBtn').disabled = $('previewBtn').disabled =$('autoBtn').disabled = state;
+}
+
+$('stopBtn').onclick = () => { stopFlag = true; v.pause(); };
+
+async function run(record) {
+  if (busy) return;
+  if (!v.duration) return say('Please upload a video first');
+  const start = +$('start').value, len = +$('len').value;
+  if (Number.isNaN(start) || Number.isNaN(len) || start < 0 || len <= 0 || start >= v.duration) {
+    return say('Invalid start time or clip length');
+  }
+  if (record && !(window.MediaRecorder && c.captureStream)) {
+    return say('Your browser does not support video export. Please use Chrome or Edge.');
+  }
+
+  setBusy(true);
+  stopFlag = false;
+  const end = Math.min(start + len, v.duration);
+  const totalClip = end - start;
+  let rec;
+
+  if (record) {
+    $('progWrap').style.display = 'block';
+    $('progBar').style.width = '0\%';$('out').innerHTML = '';
+  }
+
+  try {
+    await setupAudio();
+    v.playbackRate = +$('speed').value;
+    v.volume = +$('vol').value;
+    await seekTo(start);
+
+    const parts = [];
+    if (record) {
+      const stream = new MediaS
